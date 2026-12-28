@@ -18,7 +18,7 @@
  */
 package org.languagetool.rules;
 
-import com.google.common.base.Suppliers;
+import org.languagetool.tools.MemoizedSupplier;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.languagetool.*;
@@ -245,7 +245,7 @@ public abstract class Rule {
    * @since 5.2
    */
   protected static Supplier<List<DisambiguationPatternRule>> cacheAntiPatterns(Language language, List<List<PatternToken>> antiPatterns) {
-    return Suppliers.memoize(() -> makeAntiPatterns(antiPatterns, language));
+    return new MemoizedSupplier<>(() -> makeAntiPatterns(antiPatterns, language));
   }
 
   /**

@@ -14,7 +14,7 @@
     <string name="try_it_hint">Écrivez quelque chose</string>
     <string name="try_it_placeholder">p. ex. « Ceci sont un test. »</string>
     <string name="languages">Langues</string>
-    <string name="languages_footer">Les textes sont vérifiés dans la langue du champ de texte. Si un texte est clairement écrit dans une autre des langues activées ici, il est vérifié dans celle-ci. Chaque langue reste chargée et occupe 50 à 270 Mo de mémoire (l\'allemand le plus).</string>
+    <string name="languages_footer">Les textes sont vérifiés dans la langue du champ de texte. Si un texte est clairement écrit dans une autre des langues activées ici, il est vérifié dans celle-ci. Chaque langue reste chargée et occupe 50 à 270 Mo de mémoire.</string>
     <string name="about">À propos</string>
     <string name="version">Version</string>
     <string name="licenses">Licences open source</string>

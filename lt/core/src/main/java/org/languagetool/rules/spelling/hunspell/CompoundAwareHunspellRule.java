@@ -18,7 +18,7 @@
  */
 package org.languagetool.rules.spelling.hunspell;
 
-import com.google.common.base.Suppliers;
+import org.languagetool.tools.MemoizedSupplier;
 import org.apache.commons.lang3.StringUtils;
 import org.jetbrains.annotations.NotNull;
 import org.languagetool.JLanguageTool;
@@ -103,7 +103,7 @@ public abstract class CompoundAwareHunspellRule extends HunspellRule {
                                    LanguageModel languageModel) {
     super(messages, language, userConfig, altLanguages, languageModel);
     this.compoundSplitter = compoundSplitter;
-    this.morfoSpeller = Suppliers.memoize(() -> morfoSpeller.get());
+    this.morfoSpeller = new MemoizedSupplier<>(() -> morfoSpeller.get());
   }
 
   /**

@@ -18,7 +18,7 @@
  */
 package org.languagetool.rules;
 
-import com.google.common.base.Suppliers;
+import org.languagetool.tools.MemoizedSupplier;
 import com.google.common.collect.Iterables;
 import com.google.common.collect.Lists;
 import org.jetbrains.annotations.NotNull;
@@ -201,7 +201,8 @@ public class RuleMatch implements Comparable<RuleMatch> {
       pos = suggestion.indexOf(SUGGESTION_START_TAG, pos);
     }
 
-    suggestedReplacements = Suppliers.ofInstance(new ArrayList<>(replacements));
+    List<SuggestedReplacement> list = new ArrayList<>(replacements);
+    suggestedReplacements = () -> list;
   }
 
   @SuppressWarnings("CopyConstructorMissesField")
@@ -465,9 +466,8 @@ public class RuleMatch implements Comparable<RuleMatch> {
   public void setSuggestedReplacements(List<String> replacements) {
     Objects.requireNonNull(replacements, "replacements may be empty but not null");
     suggestionsComputed = true;
-    suggestedReplacements = Suppliers.ofInstance(
-      replacements.stream().map(SuggestedReplacement::new).collect(Collectors.toList())
-    );
+    List<SuggestedReplacement> list = replacements.stream().map(SuggestedReplacement::new).collect(Collectors.toList());
+    suggestedReplacements = () -> list;
   }
 
   public List<SuggestedReplacement> getSuggestedReplacementObjects() {
@@ -479,7 +479,7 @@ public class RuleMatch implements Comparable<RuleMatch> {
    */
   public void setSuggestedReplacementObjects(List<SuggestedReplacement> replacements) {
     Objects.requireNonNull(replacements, "replacements may be empty but not null");
-    suggestedReplacements = Suppliers.ofInstance(replacements);
+    suggestedReplacements = () -> replacements;
     suggestionsComputed = true;
   }
 
@@ -492,7 +492,7 @@ public class RuleMatch implements Comparable<RuleMatch> {
    */
   public void setLazySuggestedReplacements(@NotNull Supplier<List<SuggestedReplacement>> replacements) {
     Objects.requireNonNull(replacements, "replacements may not be null");
-    suggestedReplacements = Suppliers.memoize(replacements::get);
+    suggestedReplacements = new MemoizedSupplier<>(replacements);
     suggestionsComputed = false;
   }
 
@@ -501,7 +501,8 @@ public class RuleMatch implements Comparable<RuleMatch> {
    * Used in server use case (i.e. {@code org.languagetool.server.TextChecker})
    */
   public void computeLazySuggestedReplacements() {
-    suggestedReplacements = Suppliers.ofInstance(suggestedReplacements.get());
+    List<SuggestedReplacement> replacements = suggestedReplacements.get();
+    suggestedReplacements = () -> replacements;
     suggestionsComputed = true;
   }
 

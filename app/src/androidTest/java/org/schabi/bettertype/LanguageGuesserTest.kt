@@ -8,28 +8,26 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class LanguageGuesserTest {
 
-    private val all = setOf("de", "en", "fr", "es")
+    private val all = setOf("en", "ru")
 
-    private fun guess(text: String, preferred: String = "de") = LanguageGuesser.guess(text, all, preferred)
+    private fun guess(text: String, preferred: String = "en") = LanguageGuesser.guess(text, all, preferred)
 
     @Test fun switchesForClearlyOtherLanguage() {
-        assertEquals("en", guess("Der ladis and gentleman i am interested in how well this works."))
-        assertEquals("en", guess("This are a test."))
-        assertEquals("fr", guess("C'est une maison."))
-        assertEquals("es", guess("Es una casa bonita."))
-        assertEquals("de", guess("Ich habe einen Auto gekauft.", preferred = "en"))
+        assertEquals("en", guess("Der ladis and gentleman i am interested in how well this works.", preferred = "ru"))
+        assertEquals("en", guess("This are a test.", preferred = "ru"))
+        assertEquals("ru", guess("Это простая русская фраза для теста."))
         // The first word while typing "Dear ladies and gentleman".
-        assertEquals("en", guess("Dear"))
+        assertEquals("en", guess("Dear", preferred = "ru"))
     }
 
     @Test fun keepsPreferredWhenUnclear() {
-        assertEquals("de", guess("ok"))
-        assertEquals("de", guess("Haus"))
-        assertEquals("de", guess("Das ist gut."))
-        assertEquals("en", guess("Meeting", preferred = "en"))
+        assertEquals("ru", guess("ok", preferred = "ru"))
+        assertEquals("ru", guess("Привет", preferred = "ru"))
+        assertEquals("en", guess("This is fine."))
+        assertEquals("en", guess("Meeting"))
     }
 
     @Test fun onlyConsidersEnabledLanguages() {
-        assertEquals("de", LanguageGuesser.guess("This are a test.", setOf("de", "fr"), "de"))
+        assertEquals("ru", LanguageGuesser.guess("This are a test.", setOf("ru"), "ru"))
     }
 }

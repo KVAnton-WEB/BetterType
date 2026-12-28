@@ -37,6 +37,7 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+        isCoreLibraryDesugaringEnabled = true
     }
     buildFeatures {
         compose = true
@@ -71,23 +72,10 @@ configurations.configureEach {
     exclude(group = "com.google.api.grpc", module = "proto-google-common-protos")
 }
 
-// Guava's Gradle metadata hands Android builds the -android flavor, whose Supplier etc. don't extend the
-// java.util.function types LanguageTool is compiled against (-jre), so pin the JRE variant.
-configurations.configureEach {
-    resolutionStrategy.dependencySubstitution {
-        substitute(module("com.google.guava:guava")).using(variant(module("com.google.guava:guava:33.5.0-jre")) { // version as pinned by languagetool-parent 6.8
-            attributes {
-                attribute(TargetJvmEnvironment.TARGET_JVM_ENVIRONMENT_ATTRIBUTE, objects.named(TargetJvmEnvironment.STANDARD_JVM))
-            }
-        })
-    }
-}
-
 dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
     implementation(project(":lt:lang-en"))
-    implementation(project(":lt:lang-de"))
-    implementation(project(":lt:lang-fr"))
-    implementation(project(":lt:lang-es"))
+    implementation(project(":lt:lang-ru"))
     implementation(project(":lt:hunspell-android"))
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)

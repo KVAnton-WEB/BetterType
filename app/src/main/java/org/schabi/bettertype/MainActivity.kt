@@ -226,9 +226,8 @@ private const val LICENSES = """
 • LanguageTool 6.8 (languagetool.org), LGPL 2.1 or later
 • Hunspell 1.7.2, MPL 1.1 / GPL 2.0 / LGPL 2.1
 • Morfologik, BSD
-• German Hunspell dictionaries (igerman98), GPL v2 / v3
-• German and French POS dictionaries, CC BY-SA 4.0
-• English and Spanish POS dictionaries, LGPL 2.1
+• English POS dictionary, LGPL 2.1
+• Russian dictionaries (www.aot.ru), LGPL
 • Apache OpenNLP and its English models, Apache License 2.0
 
 """

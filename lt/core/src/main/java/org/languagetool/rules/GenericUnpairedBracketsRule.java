@@ -19,7 +19,7 @@
 
 package org.languagetool.rules;
 
-import com.google.common.base.Suppliers;
+import org.languagetool.tools.MemoizedSupplier;
 import org.jetbrains.annotations.Nullable;
 import org.languagetool.AnalyzedSentence;
 import org.languagetool.AnalyzedTokenReadings;
@@ -185,7 +185,7 @@ public class GenericUnpairedBracketsRule extends TextLevelRule {
         }
       }
     }
-    Supplier<String> lazyFullText = Suppliers.memoize(() -> {
+    Supplier<String> lazyFullText = new MemoizedSupplier<>(() -> {
       StringBuilder fullText = new StringBuilder();
       for (AnalyzedSentence aSentence : sentences) {
         fullText.append(aSentence.getText());

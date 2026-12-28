@@ -52,23 +52,10 @@ class LtSmokeTest {
         assertTrue(dass.matches("Daß"))
     }
 
-    @Test fun german() {
-        val lt = tool("de-DE")
-        assertTrue(lt.ids("Ich habe einen Auto gekauft.").contains("DE_AGREEMENT"))
-        assertTrue(lt.typo("Das ist ein Tset.").suggestedReplacements.contains("Test"))
-        // Compound words are what native Hunspell is needed for.
-        assertEquals(emptyList<String>(), lt.ids("Ich habe meinen Haustürschlüssel verloren."))
-    }
-
-    @Test fun french() {
-        val lt = tool("fr")
-        assertTrue(lt.ids("Il sont partis.").contains("ILS_ONT"))
-        assertTrue(lt.typo("C'est une maisn.").suggestedReplacements.contains("maison"))
-    }
-
-    @Test fun spanish() {
-        val lt = tool("es")
-        assertTrue(lt.ids("Los niño juegan.").contains("AGREEMENT_DET_NOUN"))
-        assertTrue(lt.typo("Es una csa bonita.").suggestedReplacements.contains("casa"))
+    @Test fun russian() {
+        val lt = tool("ru-RU")
+        assertTrue(lt.ids("Закончилось лето. дети снова сели за школьные парты.").contains("UPPERCASE_SENTENCE_START"))
+        assertTrue(lt.typo("Я хочу превет сказать.").suggestedReplacements.contains("привет"))
+        assertEquals(emptyList<String>(), lt.ids("Это простой русский текст для проверки."))
     }
 }

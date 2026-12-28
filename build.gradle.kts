@@ -8,6 +8,16 @@ plugins {
 // Shared setup for the vendored LanguageTool modules (lt/*), mirroring LT's Maven build.
 subprojects {
     plugins.withId("java-library") {
+        // Guava's JRE flavor uses VarHandle in AbstractFutureState, which ART rejects with VerifyError on Android 12.
+        // The Android flavor has no VarHandle; LT's few Guava Suppliers uses are patched to java.util.function.Supplier.
+        configurations.matching { it.isCanBeResolved }.configureEach {
+            attributes {
+                attribute(
+                    org.gradle.api.attributes.java.TargetJvmEnvironment.TARGET_JVM_ENVIRONMENT_ATTRIBUTE,
+                    objects.named(org.gradle.api.attributes.java.TargetJvmEnvironment.ANDROID),
+                )
+            }
+        }
         tasks.withType<JavaCompile>().configureEach {
             options.encoding = "UTF-8"
             // Target Java 17 with whatever JDK runs Gradle (no toolchain lookup/provisioning,

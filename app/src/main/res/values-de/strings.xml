@@ -14,7 +14,7 @@
     <string name="try_it_hint">Schreib etwas</string>
     <string name="try_it_placeholder">z. B. „Das sind ein Test.“</string>
     <string name="languages">Sprachen</string>
-    <string name="languages_footer">Texte werden in der Sprache des Textfelds geprüft. Ist ein Text eindeutig in einer anderen der hier eingeschalteten Sprachen geschrieben, wird er in dieser geprüft. Jede Sprache bleibt geladen und belegt 50–270 MB Arbeitsspeicher (Deutsch am meisten).</string>
+    <string name="languages_footer">Texte werden in der Sprache des Textfelds geprüft. Ist ein Text eindeutig in einer anderen der hier eingeschalteten Sprachen geschrieben, wird er in dieser geprüft. Jede Sprache bleibt geladen und belegt 50–270 MB Arbeitsspeicher.</string>
     <string name="about">Über</string>
     <string name="version">Version</string>
     <string name="licenses">Open-Source-Lizenzen</string>

@@ -27,16 +27,7 @@ object LtLanguages {
         "org.languagetool.language.CanadianEnglish",
         "org.languagetool.language.NewZealandEnglish",
         "org.languagetool.language.SouthAfricanEnglish",
-        "org.languagetool.language.German",
-        "org.languagetool.language.GermanyGerman",
-        "org.languagetool.language.AustrianGerman",
-        "org.languagetool.language.SwissGerman",
-        "org.languagetool.language.French",
-        "org.languagetool.language.CanadianFrench",
-        "org.languagetool.language.SwissFrench",
-        "org.languagetool.language.BelgianFrench",
-        "org.languagetool.language.Spanish",
-        "org.languagetool.language.SpanishVoseo",
+        "org.languagetool.language.Russian",
     )
 
     val all: List<Language> by lazy {
@@ -106,14 +97,12 @@ object LtLanguages {
     fun displayName(locale: Locale): String = locale.displayName.replaceFirstChar { it.titlecase(Locale.getDefault()) }
 
     /** The languages the user can switch on and off, as LanguageTool short codes. */
-    val SUPPORTED = listOf("en", "de", "fr", "es")
+    val SUPPORTED = listOf("en", "ru")
 
     /** One flag per language, whatever variant is checked; English gets the Union Jack. */
     fun flag(code: String): String = when (code) {
         "en" -> "🇬🇧"
-        "de" -> "🇩🇪"
-        "fr" -> "🇫🇷"
-        "es" -> "🇪🇸"
+        "ru" -> "🇷🇺"
         else -> ""
     }
 

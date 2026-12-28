@@ -15,7 +15,7 @@ Grammar and spelling checks in every text field, no server, no network.
 
 - Spelling and grammar checking via Android's spell checker service, so it works in any app
 - Runs fully offline, nothing leaves the device
-- English, German, French and Spanish
+- English and Russian
 - Choose which languages to load; the text's language is detected automatically
 - Keeps loaded languages in memory for fast checks
 
@@ -25,10 +25,11 @@ Install the app, then go to Settings → System → Keyboard → Spell checker a
 
 ## Changes to LanguageTool
 
-The LanguageTool 6.8 sources in `lt/` are imported unmodified, except for these prebuilt binary files, which were removed so the app builds from source only (F-Droid's scanner rejects them):
+The LanguageTool 6.8 sources in `lt/` are imported unmodified, except for:
 
-- `lang-de` and `lang-en`: `spelling_correction_model.bin`. A trained XGBoost model that upstream LanguageTool once used to re-rank spelling suggestions. Nothing in LanguageTool 6.8 loads it anymore (no `SuggestionsRanker` implementation, no XGBoost dependency), and it cannot be rebuilt from source.
-- `core` tests: the prebuilt Lucene index `yy/ngram-index/` and `LuceneSingleIndexLanguageModelTest`, the only test that read it.
+- `lang-en`: `spelling_correction_model.bin` removed. A trained XGBoost model that upstream LanguageTool once used to re-rank spelling suggestions. Nothing in LanguageTool 6.8 loads it anymore (no `SuggestionsRanker` implementation, no XGBoost dependency), and it cannot be rebuilt from source.
+- `core` tests: the prebuilt Lucene index `yy/ngram-index/` and `LuceneSingleIndexLanguageModelTest`, the only test that read it, removed for the same reason.
+- `core`: the few uses of Guava's `Suppliers` (`Rule`, `RuleMatch`, `GenericUnpairedBracketsRule`, `CompoundAwareHunspellRule`) replaced with `java.util.function.Supplier` and a small `MemoizedSupplier` helper, so the app can use Guava's Android flavor. Guava's JRE flavor calls `VarHandle` in `AbstractFutureState`, which ART rejects with `VerifyError` on Android 12.
 
 ## License
 
