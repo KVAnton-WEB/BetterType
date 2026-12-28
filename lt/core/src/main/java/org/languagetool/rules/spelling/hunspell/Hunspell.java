@@ -6,6 +6,7 @@ import java.net.URISyntaxException;
 import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.util.HashMap;
 import java.util.Map;
@@ -148,7 +149,7 @@ public final class Hunspell {
       dicUrl.getProtocol().equals("file") && affUrl.getProtocol().equals("file")) {
       try {
         // Resources are real files on disk - use getDictionary which caches by path
-        var dict = getDictionary(Path.of(dicUrl.toURI()), Path.of(affUrl.toURI()));
+        var dict = getDictionary(Paths.get(dicUrl.toURI()), Paths.get(affUrl.toURI()));
         // Also cache in resource cache for faster lookup next time
         resourceCache.put(key, dict);
         log.trace("Cached dictionary from file:// resource for language {}", language);

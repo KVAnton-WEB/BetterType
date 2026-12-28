@@ -77,7 +77,8 @@ private class BetterTypeSession(private val context: Context) : SpellCheckerServ
     /** A failing check must not crash the service, which would take spell checking down for every app. */
     private inline fun <T> safely(fallback: T, block: () -> T): T = try {
         block()
-    } catch (e: Exception) {
+    } catch (e: Throwable) {
+        // Throwable, not Exception: missing Java APIs on older Android surface as NoSuchMethodError/VerifyError.
         Log.e("BetterType", "LanguageTool check failed", e)
         fallback
     }

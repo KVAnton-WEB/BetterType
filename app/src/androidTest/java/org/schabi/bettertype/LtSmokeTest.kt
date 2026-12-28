@@ -56,6 +56,9 @@ class LtSmokeTest {
         val lt = tool("ru-RU")
         assertTrue(lt.ids("Закончилось лето. дети снова сели за школьные парты.").contains("UPPERCASE_SENTENCE_START"))
         assertTrue(lt.typo("Я хочу превет сказать.").suggestedReplacements.contains("привет"))
+        // Pattern rule suggestions load RussianSynthesizer/ManualSynthesizer, which used Scanner(InputStream, Charset)
+        // on Android < 13 (API 33).
+        assertTrue(lt.check("Я работал в течении часа.").flatMap { it.suggestedReplacements }.contains("в течение часа"))
         assertEquals(emptyList<String>(), lt.ids("Это простой русский текст для проверки."))
     }
 }

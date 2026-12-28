@@ -33,7 +33,6 @@ import org.languagetool.tools.StringTools;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.function.Consumer;
 
@@ -191,7 +190,7 @@ public final class ManualSynthesizer {
 
   private static Map<TaggedWord, List<String>> loadMapping(InputStream inputStream) throws IOException {
     Map<TaggedWord, List<String>> mapping = new HashMap<>();
-    try (Scanner scanner = new Scanner(inputStream, StandardCharsets.UTF_8)) {
+    try (Scanner scanner = new Scanner(inputStream, "UTF-8")) {
       String separator = DEFAULT_SEPARATOR;
       while (scanner.hasNextLine()) {
         String line = scanner.nextLine();

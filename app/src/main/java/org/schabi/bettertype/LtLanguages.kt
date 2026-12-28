@@ -197,7 +197,7 @@ object LtLanguages {
                 synchronized(lt) { lt.check("Warm-up qxzv.") }
                 ready.add(language)
                 loadTimes.edit().putLong(language.shortCodeWithCountryAndVariant, SystemClock.elapsedRealtime() - start).apply()
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
                 Log.e("BetterType", "Warm-up for $locale failed", e)
             } finally {
                 current = null

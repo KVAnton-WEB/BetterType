@@ -30,6 +30,7 @@ The LanguageTool 6.8 sources in `lt/` are imported unmodified, except for:
 - `lang-en`: `spelling_correction_model.bin` removed. A trained XGBoost model that upstream LanguageTool once used to re-rank spelling suggestions. Nothing in LanguageTool 6.8 loads it anymore (no `SuggestionsRanker` implementation, no XGBoost dependency), and it cannot be rebuilt from source.
 - `core` tests: the prebuilt Lucene index `yy/ngram-index/` and `LuceneSingleIndexLanguageModelTest`, the only test that read it, removed for the same reason.
 - `core`: the few uses of Guava's `Suppliers` (`Rule`, `RuleMatch`, `GenericUnpairedBracketsRule`, `CompoundAwareHunspellRule`) replaced with `java.util.function.Supplier` and a small `MemoizedSupplier` helper, so the app can use Guava's Android flavor. Guava's JRE flavor calls `VarHandle` in `AbstractFutureState`, which ART rejects with `VerifyError` on Android 12.
+- `core` and `morfologik-speller`: Android 12 (API 31) compatibility fixes — `Scanner(InputStream, Charset)` changed to the `String` charset constructor, `Path.of` to `Paths.get`, and `ByteBuffer`/`CharBuffer` receivers cast to `Buffer` for covariant `clear`/`flip`/`position`, which are missing on Android 12. Java 16+ library APIs such as `Stream.toList()` are backported with core library desugaring.
 
 ## License
 

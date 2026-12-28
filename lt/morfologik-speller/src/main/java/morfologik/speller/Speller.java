@@ -3,6 +3,7 @@ package morfologik.speller;
 import static morfologik.fsa.MatchResult.EXACT_MATCH;
 import static morfologik.fsa.MatchResult.SEQUENCE_IS_A_PREFIX;
 
+import java.nio.Buffer;
 import java.nio.ByteBuffer;
 import java.nio.CharBuffer;
 import java.nio.charset.CharsetDecoder;
@@ -184,7 +185,7 @@ public class Speller {
       final char chr = word.charAt(i);
       charBuffer.put(chr);
     }
-    charBuffer.flip();
+    ((Buffer) charBuffer).flip();
 
     return BufferUtils.charsToBytes(encoder, charBuffer, byteBuffer);
   }
@@ -509,7 +510,7 @@ public class Speller {
       byteBuffer.put(prevBytes);
       byteBuffer.put(fsa.getArcLabel(arc));
       final int bufPos = byteBuffer.position();
-      byteBuffer.flip();
+      ((Buffer) byteBuffer).flip();
       decoder.reset();
       // FIXME: this isn't correct -- no checks for overflows, no decoder flush. I don't think this should be in here
       // too, the decoder should run once on accumulated temporary byte buffer (current path) only when there's
@@ -521,17 +522,17 @@ public class Speller {
       if (c.isMalformed() || (!c.isError() && charBuffer.position() == 0)) { // assume that only valid
         // encodings are there
         final byte[] prev = new byte[bufPos];
-        byteBuffer.position(0);
+        ((Buffer) byteBuffer).position(0);
         byteBuffer.get(prev);
         if (!fsa.isArcTerminal(arc)) {
           findRepl(candidates, depth, fsa.getEndNode(arc), prev, wordIndex, candIndex); // note: depth is not incremented
         }
-        byteBuffer.clear();
+        ((Buffer) byteBuffer).clear();
       } else if (!c.isError()) { // unmappable characters are silently discarded
-        charBuffer.flip();
+        ((Buffer) charBuffer).flip();
         candidate[candIndex] = charBuffer.get();
-        charBuffer.clear();
-        byteBuffer.clear();
+        ((Buffer) charBuffer).clear();
+        ((Buffer) byteBuffer).clear();
 
         int lengthReplacement;
         // replacement "any to two"
