@@ -7,7 +7,6 @@ import android.view.textservice.SentenceSuggestionsInfo
 import android.view.textservice.SuggestionsInfo
 import android.view.textservice.TextInfo
 import org.languagetool.rules.RuleMatch
-import org.languagetool.rules.spelling.SpellingCheckRule
 import java.util.Locale
 
 /** Android's system spell checker backed by LanguageTool: word spelling plus sentence-level grammar. */
@@ -36,9 +35,10 @@ private class BetterTypeSession(private val context: Context) : SpellCheckerServ
 
     override fun onGetSuggestions(textInfo: TextInfo, suggestionsLimit: Int): SuggestionsInfo {
         val word = textInfo.text
-        val match = if (word.isBlank() || PersonalDictionary.contains(context, word)) null else safely(null) {
+        val match = if (word.isBlank()) null else safely(null) {
+            if (PersonalDictionary.contains(context, word)) return@safely null
             val lt = LtLanguages.checkerFor(context, word, requested) ?: return@safely null
-            val speller = lt.allActiveRules.firstOrNull { it.isDictionaryBasedSpellingRule } as? SpellingCheckRule
+            val speller = LtLanguages.spellingRule(lt)
             synchronized(lt) { speller?.match(lt.getAnalyzedSentence(word))?.firstOrNull() }
         }
         return if (match == null) {

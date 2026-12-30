@@ -1,6 +1,5 @@
 package org.schabi.bettertype
 
-import android.app.ActivityManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -36,8 +35,18 @@ class KeepAliveService : Service() {
             .setContentTitle(getString(R.string.keep_alive_text))
             .build()
         startForeground(ID, keepAlive, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
-        val languages = intent?.getStringArrayExtra(EXTRA_LANGUAGES)
-        if (languages != null) LtLanguages.setEnabled(this, languages.toSet()) else LtLanguages.warmUpEnabled(this)
+        val languages = intent?.getStringArrayExtra(EXTRA_LANGUAGES)?.toSet()
+        if (languages != null) {
+            if ((LtLanguages.enabled(this) - languages).isNotEmpty()) {
+                // LanguageTool can't unload a language from its global caches, so restart the engine process.
+                // START_STICKY restarts this service with a null intent; it then loads only the enabled languages.
+                Process.killProcess(Process.myPid())
+                return START_STICKY
+            }
+            LtLanguages.setEnabled(this, languages)
+        } else {
+            LtLanguages.warmUpEnabled(this)
+        }
         return START_STICKY
     }
 
@@ -56,20 +65,9 @@ class KeepAliveService : Service() {
             }
         }
 
-        /**
-         * Saves the language choice and hands it to the engine process. LanguageTool keeps most of a language in
-         * global caches that can't be dropped, so switching one off restarts the engine process, which also stops a
-         * load that is still running; the restarted process loads only the languages still enabled.
-         */
+        /** Saves the language choice and hands it to the engine process, which restarts itself if one was removed. */
         fun applyLanguages(context: Context, codes: Set<String>) {
-            val removed = LtLanguages.enabled(context) - codes
             LtLanguages.saveEnabled(context, codes)
-            if (removed.isNotEmpty()) {
-                val engine = "${context.packageName}:lt"
-                context.getSystemService(ActivityManager::class.java).runningAppProcesses
-                    ?.firstOrNull { it.processName == engine }
-                    ?.let { Process.killProcess(it.pid) }
-            }
             start(context, Intent(context, KeepAliveService::class.java).putExtra(EXTRA_LANGUAGES, codes.toTypedArray()))
         }
     }

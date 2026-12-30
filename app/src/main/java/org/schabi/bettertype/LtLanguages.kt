@@ -9,6 +9,7 @@ import org.languagetool.Language
 import org.languagetool.Languages
 import org.languagetool.ResultCache
 import org.languagetool.rules.RuleMatch
+import org.languagetool.rules.spelling.SpellingCheckRule
 import org.languagetool.rules.spelling.hunspell.AndroidHunspellDictionary
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
@@ -56,7 +57,7 @@ object LtLanguages {
      */
     fun checkerFor(context: Context, text: String, requested: Locale): JLanguageTool? {
         val code = languageFor(context, text, requested) ?: return null
-        return checkerFor(localeFor(context, code, requested))
+        return checkerFor(localeFor(context, code))
     }
 
     /** The enabled language [text] is written in, as a short code; null when every language is switched off. */
@@ -67,11 +68,24 @@ object LtLanguages {
         return LanguageGuesser.guess(text, enabled, preferred)
     }
 
-    private fun localeFor(context: Context, code: String, requested: Locale): Locale =
-        if (code == requested.language) requested else localeFor(context, code)
-
     /** [spellers] are the IDs of the dictionary-based spelling rules, to tell typos from grammar errors. */
     class CheckResult(val matches: List<RuleMatch>, val spellers: Set<String>)
+
+    private class SpellerRules(val rules: List<SpellingCheckRule>, val ids: Set<String>)
+
+    private val spellerRules = ConcurrentHashMap<JLanguageTool, SpellerRules>()
+
+    /**
+     * Matches from the result cache carry a stand-in rule that always says it isn't a speller, so go by rule ID.
+     * Found once per checker: scanning all rules on every check is slow on the typing path.
+     */
+    private fun rulesOf(lt: JLanguageTool): SpellerRules = spellerRules.computeIfAbsent(lt) {
+        val rules = it.allActiveRules.filterIsInstance<SpellingCheckRule>().filter { rule -> rule.isDictionaryBasedSpellingRule }
+        SpellerRules(rules, rules.mapTo(HashSet()) { rule -> rule.id })
+    }
+
+    /** The dictionary-based spelling rule of [lt], to check one word; null for a language without one. */
+    fun spellingRule(lt: JLanguageTool): SpellingCheckRule? = rulesOf(lt).rules.firstOrNull()
 
     /**
      * Checks [text] in [language] (a short code), leaving out words from the user's personal dictionary.
@@ -81,16 +95,14 @@ object LtLanguages {
         context: Context, text: String, requested: Locale, language: String? = null, onStart: () -> Unit = {},
     ): CheckResult {
         val code = language ?: languageFor(context, text, requested) ?: return CheckResult(emptyList(), emptySet())
-        val lt = checkerFor(localeFor(context, code, requested))
-        // Matches from the result cache carry a stand-in rule that always says it isn't a speller, so go by rule ID.
-        val spellers = lt.allActiveRules.filter { it.isDictionaryBasedSpellingRule }.mapTo(HashSet()) { it.id }
+        val lt = checkerFor(localeFor(context, code))
         val matches = synchronized(lt) {
             onStart()
             lt.check(text).also { ready.add(lt.language) }
         }.filterNot { match ->
             PersonalDictionary.contains(context, text.substring(match.fromPos, match.toPos))
         }
-        return CheckResult(matches, spellers)
+        return CheckResult(matches, rulesOf(lt).ids)
     }
 
     /** A language's name in the user's language, e.g. "Deutsch (Österreich)" for de-AT on a German phone. */
@@ -131,7 +143,10 @@ object LtLanguages {
         warmUpEnabled(context)
     }
 
-    /** The variant from the system languages (en-GB for a British user), else LanguageTool's default variant. */
+    /**
+     * The variant from the system languages (en-GB for a British user), else LanguageTool's default variant.
+     * Every request for a language uses this one variant, so only one checker per language is loaded.
+     */
     fun localeFor(context: Context, code: String): Locale =
         systemLocales(context).firstOrNull { it.language == code } ?: Locale.forLanguageTag(code)
 
@@ -153,8 +168,8 @@ object LtLanguages {
      * Whether [language] (a short code) is loaded, so a check needn't wait for it. Cheap enough for the main thread:
      * [all] is already initialized once anything is ready.
      */
-    fun isReady(context: Context, language: String, requested: Locale): Boolean =
-        ready.isNotEmpty() && Languages.getLanguageForLocale(localeFor(context, language, requested)) in ready
+    fun isReady(context: Context, language: String): Boolean =
+        ready.isNotEmpty() && Languages.getLanguageForLocale(localeFor(context, language)) in ready
 
     private lateinit var loadTimes: SharedPreferences
 
@@ -185,19 +200,22 @@ object LtLanguages {
     fun warmUp(context: Context, locale: Locale) {
         loadTimes = context.applicationContext.getSharedPreferences("load_times", Context.MODE_PRIVATE)
         warmUpExecutor.execute {
+            var language: Language? = null
             try {
                 all
-                val language = Languages.getLanguageForLocale(locale)
-                if (!warmed.add(language)) return@execute
+                val currentLanguage = Languages.getLanguageForLocale(locale)
+                language = currentLanguage
+                if (!warmed.add(currentLanguage)) return@execute
                 val start = SystemClock.elapsedRealtime()
-                current = language to start
+                current = currentLanguage to start
                 onLoadingChanged?.invoke()
                 val lt = checkerFor(locale)
                 // The made-up word also initializes suggestion generation, which only happens for the first typo.
                 synchronized(lt) { lt.check("Warm-up qxzv.") }
-                ready.add(language)
-                loadTimes.edit().putLong(language.shortCodeWithCountryAndVariant, SystemClock.elapsedRealtime() - start).apply()
+                ready.add(currentLanguage)
+                loadTimes.edit().putLong(currentLanguage.shortCodeWithCountryAndVariant, SystemClock.elapsedRealtime() - start).apply()
             } catch (e: Throwable) {
+                language?.let(warmed::remove)
                 Log.e("BetterType", "Warm-up for $locale failed", e)
             } finally {
                 current = null

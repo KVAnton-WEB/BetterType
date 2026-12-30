@@ -1,12 +1,9 @@
 package org.schabi.bettertype
 
-import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
-import android.os.Build
 import android.os.Bundle
 import android.provider.UserDictionary
 import android.util.Log
@@ -54,10 +51,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -123,11 +120,7 @@ class CheckActivity : ComponentActivity() {
         val shareOnly = intent.action != Intent.ACTION_PROCESS_TEXT ||
             intent.getBooleanExtra(Intent.EXTRA_PROCESS_TEXT_READONLY, false)
         // The keep-alive notification shows how far the languages have loaded; this is the app's start screen now.
-        if (intent.action == Intent.ACTION_MAIN && Build.VERSION.SDK_INT >= 33 &&
-            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) {
-            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 0)
-        }
+        if (intent.action == Intent.ACTION_MAIN) requestNotificationPermissionOnce()
         setContent {
             BetterTypeTheme {
                 CheckScreen(
@@ -157,14 +150,14 @@ private enum class Progress(val label: Int) {
     Checking(R.string.checking),
 }
 
-private enum class Kind(val color: Color) {
+internal enum class Kind(val color: Color) {
     // LanguageTool's colors: red for spelling, amber for grammar, blue for style.
     Spelling(Color(0xFFE5484D)),
     Grammar(Color(0xFFF5A623)),
     Style(Color(0xFF3D8AF7)),
 }
 
-private data class Issue(
+internal data class Issue(
     val from: Int,
     val to: Int,
     val kind: Kind,
@@ -187,7 +180,7 @@ private fun RuleMatch.toIssue(spellers: Set<String>): Issue {
 }
 
 /** Keeps the issues an edit didn't touch, moved along with the text, until the next check replaces them. */
-private fun shift(issues: List<Issue>, old: String, new: String): List<Issue> {
+internal fun shift(issues: List<Issue>, old: String, new: String): List<Issue> {
     val prefix = old.commonPrefixWith(new).length
     val suffix = old.commonSuffixWith(new).length.coerceAtMost(minOf(old.length, new.length) - prefix)
     val oldEnd = old.length - suffix
@@ -202,7 +195,7 @@ private fun shift(issues: List<Issue>, old: String, new: String): List<Issue> {
 }
 
 /** LanguageTool marks the suggestions it mentions in a message as <suggestion>…</suggestion>. */
-private fun formatMessage(message: String): AnnotatedString = buildAnnotatedString {
+internal fun formatMessage(message: String): AnnotatedString = buildAnnotatedString {
     var last = 0
     for (m in Regex("<suggestion>(.*?)</suggestion>").findAll(message)) {
         append(message.substring(last, m.range.first))
@@ -211,6 +204,12 @@ private fun formatMessage(message: String): AnnotatedString = buildAnnotatedStri
     }
     append(message.substring(last))
 }
+
+/** Pairs are saved as "ruleId\u0000text" strings, so "Ignore" survives a process restart. */
+private val IgnoredSaver = Saver<List<Pair<String, String>>, ArrayList<String>>(
+    save = { list -> ArrayList(list.map { "${it.first}\u0000${it.second}" }) },
+    restore = { saved -> saved.map { it.substringBefore('\u0000') to it.substringAfter('\u0000') } },
+)
 
 /** Only the selected spell checker may write the personal dictionary; otherwise the system's dialog adds the word. */
 private fun addToDictionary(context: Context, word: String) {
@@ -240,12 +239,12 @@ private fun CheckScreen(
     }
     var issues by remember { mutableStateOf(emptyList<Issue>()) }
     // Ignored for this session: a rule's finding on a given piece of text.
-    val ignored = remember { mutableStateListOf<Pair<String, String>>() }
+    var ignored by rememberSaveable(stateSaver = IgnoredSaver) { mutableStateOf(emptyList<Pair<String, String>>()) }
     // Null when idle; else whether a check is running or still waiting for its language to load.
     var progress by remember { mutableStateOf<Progress?>(null) }
     var open by remember { mutableStateOf<Issue?>(null) }
     // The language picked in the menu; until then the one guessed from the text is shown and used.
-    var chosen by remember { mutableStateOf<String?>(null) }
+    var chosen by rememberSaveable { mutableStateOf<String?>(null) }
     var guessed by remember { mutableStateOf<String?>(null) }
     var checkedText by remember { mutableStateOf<String?>(null) }
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
@@ -287,12 +286,12 @@ private fun CheckScreen(
         val current = coroutineContext.job
         try {
             val result = withContext(Dispatchers.Default) {
+                val code = chosen ?: LtLanguages.languageFor(context, text, Locale.getDefault())
+                withContext(Dispatchers.Main) {
+                    guessed = code
+                    if (code != null && !LtLanguages.isReady(context, code)) progress = Progress.Loading
+                }
                 runCatching {
-                    val code = chosen ?: LtLanguages.languageFor(context, text, Locale.getDefault())
-                    withContext(Dispatchers.Main) {
-                        guessed = code
-                        if (code != null && !LtLanguages.isReady(context, code, Locale.getDefault())) progress = Progress.Loading
-                    }
                     // Snapshot state may be written from any thread.
                     LtLanguages.check(context, text, Locale.getDefault(), code) {
                         if (current.isActive) progress = Progress.Checking
@@ -347,7 +346,7 @@ private fun CheckScreen(
                                         val l = layout ?: return@onTap
                                         if (position.y > l.size.height) return@onTap
                                         val offset = l.getOffsetForPosition(position)
-                                        open = currentVisible.firstOrNull { offset in it.from..it.to }
+                                        open = currentVisible.firstOrNull { offset in it.from until it.to }
                                     },
                             )
                             val issue = open?.takeIf { it in visible }
@@ -475,7 +474,6 @@ private fun wordBounds(l: TextLayoutResult, issue: Issue): IntRect {
     return IntRect(box.left.toInt(), l.getLineTop(l.getLineForOffset(from)).toInt(), box.right.toInt(), l.getLineBottom(l.getLineForOffset(last)).toInt())
 }
 
-/** Below the word if the popup fits above the bottom of the visible text area (keyboard!), else above it. */
 /** Puts the popup's bottom on the anchor's top, left-aligned; below the anchor if there is no room above. */
 private object AboveAnchor : PopupPositionProvider {
     override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset {
